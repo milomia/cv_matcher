@@ -7,9 +7,8 @@ Match a CV against a job description using Claude AI.
 ```bash
 cd cv_matcher
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=sk-ant-...
-uvicorn main:app --reload
-```
+
+requires ollama to be running
 
 Then open http://localhost:8000
 
