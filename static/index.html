@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Matcher</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f12; --surface: #13161b; --surface2: #1a1e25;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0; --muted: #7a8099;
+    --accent: #c8f060; --accent-dim: rgba(200,240,96,0.12); --accent-dim2: rgba(200,240,96,0.06);
+    --red: #ff5f5f; --amber: #f5a623; --green: #5dd67c;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; font-weight: 300; min-height: 100vh; line-height: 1.6; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(200,240,96,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(200,240,96,0.025) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 3rem 2rem 6rem; }
+  header { margin-bottom: 3.5rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .logo-mark { display: inline-block; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; margin-right: 10px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)} }
+  h1 { font-family: 'DM Serif Display', serif; font-size: 2.6rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .subtitle { font-size: 0.875rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 400; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 1.5rem; }
+  .panel-label { font-size: 0.7rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .panel-label span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .dropzone { border: 1px dashed var(--border2); border-radius: 10px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .dropzone:hover, .dropzone.drag-over { border-color: var(--accent); background: var(--accent-dim2); }
+  .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 2rem; margin-bottom: .75rem; display: block; }
+  .drop-text { font-size: .9rem; color: var(--muted); }
+  .drop-text strong { color: var(--accent); font-weight: 500; }
+  .file-accepted { display: flex; align-items: center; gap: 10px; padding: .75rem 1rem; background: var(--accent-dim); border-radius: 8px; font-size: .875rem; color: var(--accent); font-family: 'DM Mono', monospace; margin-top: 10px; }
+  textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; color: var(--text); font-family: 'Outfit', sans-serif; font-size: .9rem; font-weight: 300; line-height: 1.6; resize: vertical; min-height: 180px; outline: none; transition: border-color .2s; }
+  textarea::placeholder { color: var(--muted); }
+  textarea:focus { border-color: var(--border2); }
+  .run-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 1rem 2rem; background: var(--accent); color: #0a0c0f; border: none; border-radius: 12px; font-family: 'Outfit', sans-serif; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all .2s; margin-top: .5rem; }
+  .run-btn:hover:not(:disabled) { background: #d6f570; transform: translateY(-1px); }
+  .run-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .loading-state { display: none; text-align: center; padding: 4rem 2rem; }
+  .loading-state.visible { display: block; }
+  .spinner { width: 40px; height: 40px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 1.5rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-label { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  #results { display: none; }
+  #results.visible { display: block; }
+  .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+  .results-title { font-family: 'DM Serif Display', serif; font-size: 1.6rem; font-weight: 400; }
+  .reset-btn { background: none; border: 1px solid var(--border2); color: var(--muted); padding: .5rem 1.25rem; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: .825rem; cursor: pointer; transition: all .2s; }
+  .reset-btn:hover { color: var(--text); }
+  .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+  .score-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; text-align: center; }
+  .score-card.main { border-color: var(--accent); background: var(--accent-dim2); }
+  .score-val { font-family: 'DM Serif Display', serif; font-size: 2.2rem; font-weight: 400; line-height: 1; margin-bottom: .4rem; }
+  .score-card.main .score-val { color: var(--accent); }
+  .score-lbl { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .result-section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem; margin-bottom: 1.25rem; animation: fadeUp .4s ease both; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .section-title { font-size: .7rem; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .skill-item { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: .875rem; }
+  .skill-name { width: 220px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 2px; }
+  .badge { font-size: .7rem; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; font-family: 'DM Mono', monospace; }
+  .badge-green { background: rgba(93,214,124,.15); color: var(--green); }
+  .badge-amber { background: rgba(245,166,35,.15); color: var(--amber); }
+  .badge-red { background: rgba(255,95,95,.15); color: var(--red); }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: .775rem; padding: 4px 12px; border-radius: 20px; font-family: 'DM Mono', monospace; }
+  .tag-hit { background: rgba(93,214,124,.12); color: var(--green); border: 1px solid rgba(93,214,124,.2); }
+  .tag-miss { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .narrative { font-size: .9rem; line-height: 1.7; }
+  .gap-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; font-size: .875rem; line-height: 1.5; }
+  .gap-icon { width: 20px; height: 20px; border-radius: 50%; background: rgba(245,166,35,.15); color: var(--amber); display: flex; align-items: center; justify-content: center; font-size: .65rem; flex-shrink: 0; margin-top: 2px; font-weight: 600; }
+  .error-box { background: rgba(255,95,95,.08); border: 1px solid rgba(255,95,95,.2); border-radius: 10px; padding: 1rem 1.25rem; font-size: .875rem; color: var(--red); display: none; margin-bottom: 1rem; }
+  .error-box.visible { display: block; }
+  .input-toggle { display: flex; gap: 0; background: var(--surface2); border-radius: 8px; padding: 3px; margin-bottom: 1rem; width: fit-content; }
+  .toggle-btn { background: none; border: none; color: var(--muted); font-family: 'Outfit', sans-serif; font-size: .8rem; padding: .4rem 1rem; border-radius: 6px; cursor: pointer; transition: all .15s; }
+  .toggle-btn.active { background: var(--surface); color: var(--text); border: 1px solid var(--border2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="subtitle"><span class="logo-mark"></span>AI-powered analysis</div>
+      <h1>CV <em>vs</em> Job<br>Description</h1>
+    </div>
+    <div style="text-align:right;color:var(--muted);font-size:.8rem;line-height:1.8;">Upload CV · Paste JD<br>Get instant match report</div>
+  </header>
+
+  <div id="input-form">
+    <div class="panel">
+      <div class="panel-label"><span></span>Your CV</div>
+      <div class="input-toggle">
+        <button class="toggle-btn active" id="tab-file" onclick="switchTab('file')">Upload file</button>
+        <button class="toggle-btn" id="tab-text" onclick="switchTab('text')">Paste text</button>
+      </div>
+      <div id="cv-file-area">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="cv-file" accept=".pdf,.docx,.txt" onchange="handleFile(this)">
+          <span class="drop-icon">📄</span>
+          <div class="drop-text">Drop your CV here or <strong>browse</strong></div>
+          <div class="drop-text" style="font-size:.75rem;margin-top:4px;">PDF, DOCX, or TXT</div>
+        </div>
+        <div class="file-accepted" id="file-accepted" style="display:none;">
+          <span>✓</span><span id="file-name"></span>
+        </div>
+      </div>
+      <div id="cv-text-area" style="display:none;">
+        <textarea id="cv-text" placeholder="Paste your CV text here..." style="min-height:220px;"></textarea>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-label"><span></span>Job Description</div>
+      <textarea id="jd-text" placeholder="Paste the full job description here..." style="min-height:200px;"></textarea>
+    </div>
+
+    <div class="error-box" id="error-box"></div>
+    <button class="run-btn" id="run-btn" onclick="runAnalysis()">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M6 5.5L11 8L6 10.5V5.5Z" fill="currentColor"/></svg>
+      Analyse Match
+    </button>
+  </div>
+
+  <div class="loading-state" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-label" id="loading-label">Analysing your CV…</div>
+  </div>
+
+  <div id="results">
+    <div class="results-header">
+      <div class="results-title">Match Report</div>
+      <button class="reset-btn" onclick="reset()">← New analysis</button>
+    </div>
+    <div class="score-grid" id="score-grid"></div>
+    <div id="results-body"></div>
+  </div>
+</div>
+
+<script>
+  let cvInputMode = 'file';
+  let cvFile = null;
+
+  function switchTab(mode) {
+    cvInputMode = mode;
+    document.getElementById('tab-file').classList.toggle('active', mode==='file');
+    document.getElementById('tab-text').classList.toggle('active', mode==='text');
+    document.getElementById('cv-file-area').style.display = mode==='file' ? 'block' : 'none';
+    document.getElementById('cv-text-area').style.display = mode==='text' ? 'block' : 'none';
+  }
+
+  function handleFile(input) {
+    cvFile = input.files[0];
+    if (!cvFile) return;
+    document.getElementById('file-accepted').style.display = 'flex';
+    document.getElementById('file-name').textContent = cvFile.name;
+  }
+
+  const dropzone = document.getElementById('dropzone');
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault(); dropzone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) { cvFile = f; document.getElementById('file-accepted').style.display='flex'; document.getElementById('file-name').textContent=f.name; }
+  });
+
+  function showError(msg) { const b=document.getElementById('error-box'); b.textContent=msg; b.classList.add('visible'); }
+  function hideError() { document.getElementById('error-box').classList.remove('visible'); }
+
+  function setLoading(label) {
+    document.getElementById('input-form').style.display='none';
+    document.getElementById('loading').classList.add('visible');
+    document.getElementById('results').classList.remove('visible');
+    document.getElementById('loading-label').textContent=label;
+  }
+
+  function reset() {
+    document.getElementById('input-form').style.display='block';
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('results').classList.remove('visible');
+    hideError();
+  }
+
+  async function runAnalysis() {
+    hideError();
+    const jd = document.getElementById('jd-text').value.trim();
+    if (!jd) return showError('Please paste a job description.');
+
+    const fd = new FormData();
+    fd.append('jd_text', jd);
+
+    if (cvInputMode === 'text') {
+      const txt = document.getElementById('cv-text').value.trim();
+      if (!txt) return showError('Please paste your CV text.');
+      fd.append('cv_text', txt);
+    } else {
+      if (!cvFile) return showError('Please upload your CV file.');
+      fd.append('cv_file', cvFile);
+    }
+
+    setLoading('Reading your CV…');
+    const labels = ['Mapping your skills…','Scoring keyword coverage…','Identifying gaps…','Building your report…'];
+    let li = 0;
+    const interval = setInterval(() => { li=(li+1)%labels.length; document.getElementById('loading-label').textContent=labels[li]; }, 2000);
+
+    try {
+      const res = await fetch('/api/match', { method: 'POST', body: fd });
+      clearInterval(interval);
+      if (!res.ok) { const e=await res.json(); throw new Error(e.detail||'Server error'); }
+      const result = await res.json();
+      renderResults(result);
+    } catch(e) {
+      clearInterval(interval);
+      reset();
+      showError('Analysis failed: ' + e.message);
+    }
+  }
+
+  function scoreColor(s) { return s>=75?'#5dd67c':s>=45?'#f5a623':'#ff5f5f'; }
+
+  function statusBadge(status, note) {
+    const map = { strong:['badge-green','✓ '], partial:['badge-amber','~ '], missing:['badge-red','✗ '] };
+    const [cls,pre] = map[status]||['badge-amber',''];
+    return `<span class="badge ${cls}">${pre}${note}</span>`;
+  }
+
+  function renderResults(r) {
+    document.getElementById('loading').classList.remove('visible');
+    document.getElementById('results').classList.add('visible');
+    const vc = r.overall_score>=75?'var(--green)':r.overall_score>=50?'var(--amber)':'var(--red)';
+    document.getElementById('score-grid').innerHTML = `
+      <div class="score-card main"><div class="score-val">${r.overall_score}%</div><div class="score-lbl">Overall match</div></div>
+      <div class="score-card"><div class="score-val" style="font-size:1.4rem;color:${vc};">${r.verdict}</div><div class="score-lbl">Verdict</div></div>
+      <div class="score-card"><div class="score-val" style="font-size:1.6rem;">${r.required_skills.filter(s=>s.status==='strong').length}/${r.required_skills.length}</div><div class="score-lbl">Required skills</div></div>
+      <div class="score-card"><div class="score-val" style="font-size:1.6rem;">${r.desirable_skills.filter(s=>s.status==='strong').length}/${r.desirable_skills.length}</div><div class="score-lbl">Desirable skills</div></div>`;
+
+    let html = `<div class="result-section" style="animation-delay:.05s"><div class="section-title">Summary</div><div class="narrative">${r.summary}</div></div>`;
+
+    html += `<div class="result-section" style="animation-delay:.1s"><div class="section-title">Required skills</div>
+      ${r.required_skills.map(s=>`<div class="skill-item"><div class="skill-name">${s.name}</div><div class="bar-track"><div class="bar-fill" style="width:${s.score}%;background:${scoreColor(s.score)};"></div></div>${statusBadge(s.status,s.note)}</div>`).join('')}</div>`;
+
+    if (r.desirable_skills.length) {
+      html += `<div class="result-section" style="animation-delay:.15s"><div class="section-title">Desirable skills</div>
+        ${r.desirable_skills.map(s=>`<div class="skill-item"><div class="skill-name">${s.name}</div><div class="bar-track"><div class="bar-fill" style="width:${s.score}%;background:${scoreColor(s.score)};"></div></div>${statusBadge(s.status,s.note)}</div>`).join('')}</div>`;
+    }
+
+    if (r.domain_fit) {
+      html += `<div class="result-section" style="animation-delay:.2s"><div class="section-title">Domain fit</div><div class="narrative">${r.domain_fit}</div></div>`;
+    }
+
+    html += `<div class="result-section" style="animation-delay:.25s"><div class="section-title">Keyword coverage</div><div class="tag-cloud">
+      ${(r.keyword_hits||[]).map(k=>`<span class="tag tag-hit">✓ ${k}</span>`).join('')}
+      ${(r.keyword_misses||[]).map(k=>`<span class="tag tag-miss">${k}</span>`).join('')}</div></div>`;
+
+    if (r.gaps?.length) {
+      html += `<div class="result-section" style="animation-delay:.3s"><div class="section-title">Gaps to address</div>
+        ${r.gaps.map(g=>`<div class="gap-item"><div class="gap-icon">!</div><div><strong style="font-weight:500;">${g.title}</strong> — <span style="color:var(--muted);">${g.detail}</span></div></div>`).join('')}</div>`;
+    }
+
+    document.getElementById('results-body').innerHTML = html;
+  }
+</script>
+</body>
+</html>
